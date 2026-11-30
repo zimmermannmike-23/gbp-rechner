@@ -57,6 +57,11 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
 </section>
 
 <section>
+  <label for="wiseQuote">Exakter EUR-Betrag laut Wise (optional)<input id="wiseQuote" inputmode="decimal" autocomplete="off" placeholder="leer lassen = App berechnet ihn"></label>
+  <p class="hint">Gib bei Wise oben deinen GBP-Zielbetrag als Empfangsbetrag ein und übertrage hier den EUR-Betrag, den du inklusive Gebühren zahlen musst. Ändert sich der Zielbetrag, wird das Feld geleert.</p>
+</section>
+
+<section>
   <h2>Tageskurs</h2>
   <div class="grid">
     <label>1 GBP = … EUR (Mittelkurs, überschreibbar)<input id="rate" inputmode="decimal" autocomplete="off"></label>
@@ -102,7 +107,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
   </div></fieldset>
   <fieldset><legend>Wise</legend><div class="grid">
     <label>EUR→GBP variabel (%)<input data-fee="wisePct"></label>
-    <label>EUR→GBP fix (€)<input data-fee="wiseFix"></label>
+    <label>EUR→GBP fix, bei Zahlung per Überweisung (€)<input data-fee="wiseFix"></label>
     <label>GBP-Guthaben an UK-Konto (£)<input data-fee="wiseSendGbp"></label>
     <label>GBP-Eingang per SWIFT (£)<input data-fee="wiseSwift"></label>
     <label>So kommt das GBP von willbe bei Wise an<select id="recvMode"><option value="swift">SWIFT (vorsichtige Annahme)</option><option value="local">Lokale UK-Zahlung (kostenlos)</option></select></label>
@@ -139,13 +144,13 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
 
 <script>
 /* CALC-START */
-const DEFAULTS = {wbFx:0.30, wbPayEur:0, wbPayGbp:0, wisePct:0.48, wiseFix:0.53, wiseSendGbp:0, wiseSwift:2.16, corr:0, hbFee:0, ukFee:0};
+const DEFAULTS = {wbFx:0.30, wbPayEur:0, wbPayGbp:0, wisePct:0.48, wiseFix:0.98, wiseSendGbp:0, wiseSwift:2.16, corr:0, hbFee:0, ukFee:0};
 
 // Immer auf den nächsten Cent aufrunden, damit der Zielbetrag sicher erreicht wird.
 const ceil2 = x => Math.ceil(x * 100 - 1e-7) / 100;
 
 // rate = EUR je 1 GBP (Mittelkurs). Jede Route wird rückwärts vom Zielbetrag gerechnet.
-function calcRoute(id, target, rate, f, recvMode) {
+function calcRoute(id, target, rate, f, recvMode, wiseQuote) {
   const steps = [];
   const arrive = target + f.ukFee;   // so viel muss bei der UK-Bank eingehen
   let withdraw, wiseEur = 0;
@@ -163,7 +168,8 @@ function calcRoute(id, target, rate, f, recvMode) {
   } else if (id === 'eurWise') {
     // Wise: Gebühr = Prozentsatz auf den umgetauschten Betrag + Fixbetrag
     const converted = arrive * rate;
-    wiseEur = ceil2(converted * (1 + f.wisePct / 100) + f.wiseFix);
+    const quoted = wiseQuote > 0;     // exakter Betrag aus der Wise-App hat Vorrang
+    wiseEur = quoted ? wiseQuote : ceil2(converted * (1 + f.wisePct / 100) + f.wiseFix);
     const fromWillbe = wiseEur + f.hbFee + f.wbPayEur;
     const wbRate = rate * (1 - f.wbFx / 100);
     withdraw = ceil2(fromWillbe / wbRate);
@@ -173,9 +179,10 @@ function calcRoute(id, target, rate, f, recvMode) {
       ['EUR-Erlös bei willbe', 'eur', withdraw * wbRate],
       ['− willbe Auszahlungsgebühr', 'eur', f.wbPayEur],
       ['− Hausbank', 'eur', f.hbFee],
-      ['An Wise überweisen (SEPA)', 'eur', wiseEur],
-      ['− Wise Gebühr (Umtausch und Versand)', 'eur', wiseEur - converted],
-      ['Wise tauscht zum Mittelkurs', 'eur', converted]);
+      [quoted ? 'An Wise überweisen (laut Wise)' : 'An Wise überweisen (berechnet)', 'eur', wiseEur]);
+    if (quoted) steps.push(['Wise-Gebühr und Kursabweichung zum Kurs oben', 'eur', wiseEur - converted]);
+    else steps.push(['− Wise Gebühr (Umtausch und Versand)', 'eur', wiseEur - converted]);
+    steps.push(['Zielbetrag zum Kurs oben', 'eur', converted]);
   } else {
     withdraw = ceil2(arrive + f.corr + f.wbPayGbp);
     steps.push(['willbe zahlt GBP aus', 'gbp', withdraw],
@@ -244,6 +251,7 @@ function convert() {
 
 function render() {
   const target = parseNum($('target').value), rate = parseNum($('rate').value), f = readFees();
+  const quoteText = $('wiseQuote').value.trim(), wiseQuote = quoteText ? parseNum(quoteText) : 0;
   const fgOn = $('fg').checked, fgAmount = parseNum($('fgAmount').value);
   $('oandaRate').href = 'https://www.oanda.com/currency-converter/en/?from=GBP&to=EUR&amount=1';
   convert();
@@ -251,9 +259,10 @@ function render() {
   const problem = !(target > 0) ? 'Bitte gib einen Zielbetrag größer als 0 ein.'
     : !(rate > 0) ? 'Es fehlt ein Kurs. Lade ihn neu oder trage ihn von Hand ein.'
     : !f ? 'Bitte prüfe die Gebührenfelder.'
+    : (quoteText && !(wiseQuote >= target * rate * 0.97 && wiseQuote <= target * rate * 1.03 + 10)) ? 'Der Wise-Betrag passt nicht zum Zielbetrag. Prüfe ihn oder lass das Feld leer.'
     : (fgOn && !(fgAmount >= 0)) ? 'Bitte prüfe den Festgeld-Anlagebetrag.' : '';
 
-  const results = problem ? [] : ROUTES.map(r => ({...r, ...calcRoute(r.id, target, rate, f, $('recvMode').value)}));
+  const results = problem ? [] : ROUTES.map(r => ({...r, ...calcRoute(r.id, target, rate, f, $('recvMode').value, wiseQuote)}));
   const own = results.find(r => r.id === 'eurWise');
 
   $('routes').replaceChildren(...ROUTES.map(r => {
@@ -273,7 +282,9 @@ function render() {
   const r = results.find(y => y.id === route);
   const penalty = fgOn ? fgAmount * 0.02 : 0;
   $('result').textContent = money(r.withdraw, 'GBP');
-  $('resultEur').textContent = `Gegenwert zum Mittelkurs: ${money(r.valueEur,'EUR')}`;
+  $('resultEur').textContent = r.id === 'eurWise'
+    ? `Bei Wise brauchst du: ${money(r.wiseEur,'EUR')} (inkl. Wise-Gebühr)`
+    : `Gegenwert zum Mittelkurs: ${money(r.valueEur,'EUR')}`;
 
   const fmt = (t, v) => t === 'rate' ? `1 £ = ${num(v,5)} €` : money(v, t === 'gbp' ? 'GBP' : 'EUR');
   const rows = r.steps.filter(([label,,v]) => !(label.startsWith('−') && v < 0.005))
@@ -316,11 +327,14 @@ async function loadRate() {
   }
 }
 
-showFees({...DEFAULTS, ...store.get('fees')});
+const savedFees = store.get('fees');
+if (savedFees?.wiseFix === 0.53) { delete savedFees.wiseFix; store.set('fees', savedFees); }   // alter Standardwert
+showFees({...DEFAULTS, ...savedFees});
 $('recvMode').value = store.get('recvMode') === 'local' ? 'local' : 'swift';
 $('target').value = store.get('target') ?? '1000';
 
-$('target').oninput = () => { store.set('target', $('target').value); render(); };
+$('target').oninput = () => { store.set('target', $('target').value); $('wiseQuote').value = ''; render(); };
+$('wiseQuote').oninput = render;
 $('rate').oninput = () => { rateRequest++; $('rateInfo').textContent = 'Von Hand eingetragener Kurs.'; render(); };
 $('reload').onclick = loadRate;
 feeInputs.forEach(i => i.oninput = () => { const f = readFees(); if (f) store.set('fees', f); render(); });
