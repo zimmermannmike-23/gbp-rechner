@@ -59,6 +59,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
 <section>
   <label for="wiseQuote">Exakter EUR-Betrag laut Wise (optional)<input id="wiseQuote" inputmode="decimal" autocomplete="off" placeholder="leer lassen = App berechnet ihn"></label>
   <p class="hint">Gib bei Wise oben deinen GBP-Zielbetrag als Empfangsbetrag ein und übertrage hier den EUR-Betrag, den du inklusive Gebühren zahlen musst. Ändert sich der Zielbetrag, wird das Feld geleert.</p>
+  <div class="warn"><strong>Garantierter Wise-Kurs:</strong> Wise legt bei den meisten Überweisungen den Kurs für 2 bis 48 Stunden fest, je nach Ausgangswährung. Die genaue Frist siehst du beim Einrichten. Beim Bezahlen per Überweisung muss der volle Betrag vor Fristablauf bei Wise ankommen, sonst gilt der Mittelkurs beim Geldeingang. Wochenenden und Feiertage zählen normalerweise nicht mit. Bei starken Marktschwankungen gibt es eventuell keine Garantie. Der Kurs bei willbe wird dadurch <strong>nicht</strong> festgelegt.</div>
 </section>
 
 <section>
@@ -70,8 +71,9 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
   <div class="row">
     <button type="button" id="reload">Tageskurs neu laden</button>
     <a class="btn" id="oandaRate" target="_blank" rel="noopener">Kurs bei OANDA vergleichen ↗</a>
+    <a class="btn" href="https://wise.com/de/currency-converter/gbp-to-eur-rate" target="_blank" rel="noopener">Aktueller Kurs bei Wise ↗</a>
   </div>
-  <p class="hint">OANDA bietet keine kostenlose Schnittstelle. Willst du mit dem OANDA-Kurs rechnen, öffne den Link und trage den Wert oben ein. Wise und willbe setzen ihren Kurs erst im Moment des Tauschs fest.</p>
+  <p class="hint">OANDA bietet keine kostenlose Schnittstelle. Willst du mit dem OANDA-Kurs rechnen, öffne den Link und trage den Wert oben ein. willbe setzt den Kurs erst beim Tausch fest. Bei Wise gilt gegebenenfalls der garantierte Kurs (siehe Hinweis oben).</p>
 </section>
 
 <section>
@@ -136,6 +138,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
     <li><a href="https://willbe-invest.com/de/ueber-willbe/faq" target="_blank" rel="noopener">willbe: FAQ (Auszahlungen, Referenzkonto, Wise)</a></li>
     <li><a href="https://willbe-invest.com/de/sparen/festgeld" target="_blank" rel="noopener">willbe: Festgeld</a></li>
     <li><a href="https://wise.com/gateway/v1/price?sourceAmount=1000&sourceCurrency=EUR&targetCurrency=GBP" target="_blank" rel="noopener">Wise: Preisabfrage EUR→GBP</a></li>
+    <li><a href="https://wise.com/de/help/articles/2448203/was-ist-ein-garantierter-wechselkurs" target="_blank" rel="noopener">Wise: Garantierter Wechselkurs</a></li>
     <li><a href="https://wise.com/de/pricing/receive" target="_blank" rel="noopener">Wise: Gebühren für Geldeingänge</a></li>
     <li><a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter: Kursdaten</a></li>
   </ul>
