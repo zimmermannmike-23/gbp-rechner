@@ -63,6 +63,15 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
 </section>
 
 <section>
+  <h2>Reserve</h2>
+  <div class="grid">
+    <label>Reserve auf den Wise-Betrag (%)<input data-fee="reserve"></label>
+    <label>EUR-Betrag aufrunden auf volle … € (0 = aus)<input data-fee="roundStep"></label>
+  </div>
+  <p class="hint">0,5 % passen, wenn du am selben Tag tauschst und Wise bezahlst. Kommt das Geld erst später an, nimm 1 %. Das ist keine Garantie. Was Wise nicht braucht, bleibt auf deinem EUR-Konto.</p>
+</section>
+
+<section>
   <h2>Tageskurs</h2>
   <div class="grid">
     <label>1 GBP = … EUR (Mittelkurs, überschreibbar)<input id="rate" inputmode="decimal" autocomplete="off"></label>
@@ -147,7 +156,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
 
 <script>
 /* CALC-START */
-const DEFAULTS = {wbFx:0.30, wbPayEur:0, wbPayGbp:0, wisePct:0.48, wiseFix:0.98, wiseSendGbp:0, wiseSwift:2.16, corr:0, hbFee:0, ukFee:0};
+const DEFAULTS = {wbFx:0.30, wbPayEur:0, wbPayGbp:0, wisePct:0.48, wiseFix:0.98, wiseSendGbp:0, wiseSwift:2.16, corr:0, hbFee:0, ukFee:0, reserve:0.5, roundStep:5};
 
 // Immer auf den nächsten Cent aufrunden, damit der Zielbetrag sicher erreicht wird.
 const ceil2 = x => Math.ceil(x * 100 - 1e-7) / 100;
@@ -156,7 +165,7 @@ const ceil2 = x => Math.ceil(x * 100 - 1e-7) / 100;
 function calcRoute(id, target, rate, f, recvMode, wiseQuote) {
   const steps = [];
   const arrive = target + f.ukFee;   // so viel muss bei der UK-Bank eingehen
-  let withdraw, wiseEur = 0;
+  let withdraw, wiseEur = 0, payoutEur = 0, keptEur = 0;
 
   if (id === 'gbpWise') {
     const recv = recvMode === 'swift' ? f.wiseSwift : 0;
@@ -173,15 +182,19 @@ function calcRoute(id, target, rate, f, recvMode, wiseQuote) {
     const converted = arrive * rate;
     const quoted = wiseQuote > 0;     // exakter Betrag aus der Wise-App hat Vorrang
     wiseEur = quoted ? wiseQuote : ceil2(converted * (1 + f.wisePct / 100) + f.wiseFix);
-    const fromWillbe = wiseEur + f.hbFee + f.wbPayEur;
+    // Erst die Reserve auf den Wise-Betrag, dann den Betrag aufrunden, den willbe erlösen muss.
+    const needed = wiseEur * (1 + f.reserve / 100) + f.hbFee + f.wbPayEur;
+    payoutEur = f.roundStep > 0 ? Math.ceil(needed / f.roundStep - 1e-9) * f.roundStep : ceil2(needed);
     const wbRate = rate * (1 - f.wbFx / 100);
-    withdraw = ceil2(fromWillbe / wbRate);
+    withdraw = ceil2(payoutEur / wbRate);
+    keptEur = withdraw * wbRate - f.wbPayEur - f.hbFee - wiseEur;
     steps.push(['willbe tauscht GBP in EUR', 'gbp', withdraw],
       ['Kurs bei willbe (inkl. Aufschlag)', 'rate', wbRate],
       ['− willbe Währungstausch-Gebühr (Aufschlag, im Kurs enthalten)', 'eur', withdraw * (rate - wbRate)],
       ['EUR-Erlös bei willbe', 'eur', withdraw * wbRate],
       ['− willbe Auszahlungsgebühr', 'eur', f.wbPayEur],
       ['− Hausbank', 'eur', f.hbFee],
+      ['− Reserve und Rundung (bleibt auf deinem EUR-Konto)', 'eur', keptEur],
       [quoted ? 'An Wise überweisen (laut Wise)' : 'An Wise überweisen (berechnet)', 'eur', wiseEur]);
     if (quoted) steps.push(['Wise-Gebühr und Kursabweichung zum Kurs oben', 'eur', wiseEur - converted]);
     else steps.push(['− Wise Gebühr (Umtausch und Versand)', 'eur', wiseEur - converted]);
@@ -193,7 +206,9 @@ function calcRoute(id, target, rate, f, recvMode, wiseQuote) {
       ['− Zwischenbank', 'gbp', f.corr]);
   }
   steps.push(['Eingang bei der UK-Bank', 'gbp', arrive], ['− UK-Bank Eingangsgebühr', 'gbp', f.ukFee], ['Auf deinem UK-Konto', 'gbp', target]);
-  return {withdraw, wiseEur, steps, costGbp: withdraw - target, costEur: (withdraw - target) * rate, valueEur: withdraw * rate};
+  // Die Reserve ist dein eigenes Geld und zählt nicht zu den Kosten.
+  const costGbp = withdraw - target - keptEur / rate;
+  return {withdraw, wiseEur, payoutEur, keptEur, steps, costGbp, costEur: costGbp * rate, valueEur: withdraw * rate};
 }
 
 // Versteht 1000 · 1000,50 · 1.000,50 · 1,000.50 · 1.000
@@ -209,7 +224,7 @@ function parseNum(s) {
 
 const ROUTES = [
   {id:'eurWise', name:'Dein Weg · Über EUR und Wise', desc:'willbe tauscht in EUR → Hausbank → Wise → UK-Konto',
-   warn:'Du tauschst zweimal (GBP → EUR → GBP) und zahlst zweimal. Die Auszahlung geht auf dein EUR-Referenzkonto in der EU. Von dort überweist du an Wise. Zwischen den beiden Umtauschvorgängen kann sich der Kurs ändern. Plane etwas Puffer ein. Gib bei Wise den Betrag ein, den der Empfänger erhalten soll, dann zeigt Wise den nötigen EUR-Betrag.'},
+   warn:'Du tauschst zweimal (GBP → EUR → GBP) und zahlst zweimal. Die Auszahlung geht auf dein EUR-Referenzkonto in der EU. Von dort überweist du an Wise. Zwischen den beiden Umtauschvorgängen kann sich der Kurs ändern. Gib bei Wise den Betrag ein, den der Empfänger erhalten soll, dann zeigt Wise den nötigen EUR-Betrag.'},
   {id:'gbpWise', name:'Vergleich A · GBP über Wise', blocked:true, desc:'willbe (GBP) → Wise → UK-Konto, ohne Umtausch',
    warn:'Nur zum Vergleich: Dein Referenzkonto ist ein EUR-Konto in der EU, und willbe zahlt nur dorthin aus. Dieser Weg steht dir so nicht offen.'},
   {id:'direct', name:'Vergleich C · GBP direkt aufs UK-Konto', blocked:true, desc:'willbe (GBP) → UK-Konto, ohne Wise',
@@ -272,7 +287,7 @@ function render() {
     const x = results.find(y => y.id === r.id);
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'route'; b.setAttribute('aria-pressed', r.id === route);
-    b.innerHTML = `<span><strong>${r.name}</strong><small>${r.desc}</small></span><span><strong>${x ? money(x.withdraw,'GBP') : '–'}</strong><small>${x ? (!x.blocked ? 'mit deinem Konto' : 'nicht möglich · ' + (x.withdraw < own.withdraw ? '−' : '+') + ' ' + money(Math.abs(x.withdraw - own.withdraw),'GBP')) : ''}</small></span>`;
+    b.innerHTML = `<span><strong>${r.name}</strong><small>${r.desc}</small></span><span><strong>${x ? money(x.withdraw,'GBP') : '–'}</strong><small>${x ? (!x.blocked ? 'mit deinem Konto' : 'nicht möglich · ' + (x.withdraw < target + own.costGbp ? '−' : '+') + ' ' + money(Math.abs(x.withdraw - target - own.costGbp),'GBP') + ' Kosten') : ''}</small></span>`;
     b.onclick = () => { route = r.id; render(); $('routes').querySelector('[aria-pressed=true]').focus(); };
     return b;
   }));
@@ -286,7 +301,7 @@ function render() {
   const penalty = fgOn ? fgAmount * 0.02 : 0;
   $('result').textContent = money(r.withdraw, 'GBP');
   $('resultEur').textContent = r.id === 'eurWise'
-    ? `Bei Wise brauchst du: ${money(r.wiseEur,'EUR')} (inkl. Wise-Gebühr)`
+    ? `Ergibt ${money(r.payoutEur,'EUR')} inkl. Reserve · davon an Wise: ${money(r.wiseEur,'EUR')} (inkl. Wise-Gebühr)`
     : `Gegenwert zum Mittelkurs: ${money(r.valueEur,'EUR')}`;
 
   const fmt = (t, v) => t === 'rate' ? `1 £ = ${num(v,5)} €` : money(v, t === 'gbp' ? 'GBP' : 'EUR');
