@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="GBP Rechner">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b6e4f">
+<title>GBP Transfer-Rechner</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16202c;--muted:#5b6776;--line:#dde1e7;--accent:#0b6e4f;--accent-soft:#e6f3ee;--warn:#8a5300;--warn-soft:#fff4de}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#19212a;--ink:#e8edf2;--muted:#9aa7b5;--line:#2c3845;--accent:#4cc79b;--accent-soft:#17352c;--warn:#f0bd62;--warn-soft:#382c14}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 12px}
+.sub,.hint{color:var(--muted);font-size:.875rem}
+.hint{margin:8px 0 0}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+label{display:block;font-size:.875rem;color:var(--muted)}
+input,select{width:100%;margin-top:4px;padding:10px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+input[type=checkbox]{width:auto;margin:0 8px 0 0}
+#target{font-size:1.8rem;font-weight:700}
+button,.btn{font:inherit;font-size:.875rem;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.routes{display:grid;gap:8px}
+.route{display:flex;justify-content:space-between;gap:12px;text-align:left;width:100%;padding:12px 14px;font-size:1rem}
+.route[aria-pressed=true]{border:2px solid var(--accent);padding:11px 13px;background:var(--accent-soft)}
+.route span:last-child{text-align:right;white-space:nowrap}
+.route small{display:block;color:var(--muted)}
+.hero{border-color:var(--accent)}
+.big{font-size:2.3rem;font-weight:750;color:var(--accent);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+tr.total td{font-weight:700}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.875rem;margin-top:12px}
+.warn:empty{display:none}
+fieldset{border:0;padding:0;margin:16px 0 0}
+legend{font-weight:600;padding:0;margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>GBP Transfer-Rechner</h1>
+<div class="sub">willbe → EUR-Konto → Wise → britisches Konto: Wie viel musst du abheben?</div>
+
+<section>
+  <label for="target">Betrag, der auf deinem UK-Konto ankommen soll (GBP)</label>
+  <input id="target" inputmode="decimal" value="1000" autocomplete="off">
+</section>
+
+<section>
+  <h2>Tageskurs</h2>
+  <div class="grid">
+    <label>1 GBP = … EUR (Mittelkurs, überschreibbar)<input id="rate" inputmode="decimal" autocomplete="off"></label>
+    <div><div class="sub">Quelle</div><div id="rateInfo" aria-live="polite">Kurs wird geladen …</div></div>
+  </div>
+  <div class="row">
+    <button type="button" id="reload">Tageskurs neu laden</button>
+    <a class="btn" id="oandaRate" target="_blank" rel="noopener">Kurs bei OANDA vergleichen ↗</a>
+  </div>
+  <p class="hint">OANDA bietet keine kostenlose Schnittstelle. Willst du mit dem OANDA-Kurs rechnen, öffne den Link und trage den Wert oben ein. Wise und willbe setzen ihren Kurs erst im Moment des Tauschs fest.</p>
+</section>
+
+<section>
+  <h2>Dein Weg und Vergleich</h2>
+  <div class="routes" id="routes"></div>
+</section>
+
+<section class="hero" aria-live="polite">
+  <div class="sub">Von willbe abzuheben</div>
+  <div class="big" id="result">–</div>
+  <div id="resultEur"></div>
+  <table><tbody id="steps"></tbody></table>
+  <div class="warn" id="warn"></div>
+</section>
+
+<section>
+  <h2>Währungsrechner</h2>
+  <div class="grid">
+    <label>EUR<input id="cEur" inputmode="decimal" autocomplete="off"></label>
+    <label>GBP<input id="cGbp" inputmode="decimal" value="1000" autocomplete="off"></label>
+  </div>
+  <p class="hint">Reiner Mittelkurs ohne Gebühren, mit dem Kurs von oben.</p>
+  <div class="row"><a class="btn" id="oandaConv" target="_blank" rel="noopener">Diesen Betrag im OANDA-Währungsrechner öffnen ↗</a></div>
+</section>
+
+<details>
+  <summary>Gebühren ansehen und anpassen</summary>
+  <p class="hint">Stand der Recherche: 30.11.2026. Gebühren können sich ändern. Deine Änderungen werden in diesem Browser gespeichert.</p>
+  <fieldset><legend>willbe</legend><div class="grid">
+    <label>Aufschlag Währungstausch (%)<input data-fee="wbFx"></label>
+    <label>Auszahlungsgebühr in EUR (€)<input data-fee="wbPayEur"></label>
+    <label>Auszahlungsgebühr in GBP (£)<input data-fee="wbPayGbp"></label>
+  </div></fieldset>
+  <fieldset><legend>Wise</legend><div class="grid">
+    <label>EUR→GBP variabel (%)<input data-fee="wisePct"></label>
+    <label>EUR→GBP fix (€)<input data-fee="wiseFix"></label>
+    <label>GBP-Guthaben an UK-Konto (£)<input data-fee="wiseSendGbp"></label>
+    <label>GBP-Eingang per SWIFT (£)<input data-fee="wiseSwift"></label>
+    <label>So kommt das GBP von willbe bei Wise an<select id="recvMode"><option value="swift">SWIFT (vorsichtige Annahme)</option><option value="local">Lokale UK-Zahlung (kostenlos)</option></select></label>
+  </div></fieldset>
+  <fieldset><legend>Banken dazwischen</legend><div class="grid">
+    <label>Zwischenbank bei GBP-Auslandszahlung (£)<input data-fee="corr"></label>
+    <label>Hausbank: EUR an Wise (€)<input data-fee="hbFee"></label>
+    <label>UK-Bank: Eingangsgebühr (£)<input data-fee="ukFee"></label>
+  </div>
+  <p class="hint">Zwischenbankgebühr: Mit der Option OUR berechnet willbe laut Preisliste höchstens 25 £ (nichts, wenn keine externen Kosten entstehen). Bei SHA oder BEN ist sie vorab unbekannt. Für den schlechtesten Fall mit OUR trage 25 ein.</p>
+  </fieldset>
+  <div class="row"><button type="button" id="reset">Standardwerte wiederherstellen</button></div>
+</details>
+
+<details>
+  <summary>Mein Geld liegt im Festgeld</summary>
+  <p><label><input type="checkbox" id="fg">Ich müsste ein Festgeld vorzeitig auflösen</label></p>
+  <label>Anlagebetrag des Festgelds (£)<input id="fgAmount" inputmode="decimal" value="0"></label>
+  <p class="hint">willbe prüft das im Einzelfall und behält sich 2 % Bearbeitungsgebühr sowie den Einbehalt aufgelaufener Zinsen vor. Der Rechner setzt die 2 % auf den ganzen Anlagebetrag an. Die verlorenen Zinsen sind nicht enthalten. Beim Tagesgeld gilt das nicht, es ist jederzeit kündbar.</p>
+</details>
+
+<details>
+  <summary>Quellen</summary>
+  <ul>
+    <li><a href="https://willbe-invest.com/de/preisuebersicht/gebuehren" target="_blank" rel="noopener">willbe: Gebühren</a></li>
+    <li><a href="https://willbe-invest.com/de/ueber-willbe/faq" target="_blank" rel="noopener">willbe: FAQ (Auszahlungen, Referenzkonto, Wise)</a></li>
+    <li><a href="https://willbe-invest.com/de/sparen/festgeld" target="_blank" rel="noopener">willbe: Festgeld</a></li>
+    <li><a href="https://wise.com/gateway/v1/price?sourceAmount=1000&sourceCurrency=EUR&targetCurrency=GBP" target="_blank" rel="noopener">Wise: Preisabfrage EUR→GBP</a></li>
+    <li><a href="https://wise.com/de/pricing/receive" target="_blank" rel="noopener">Wise: Gebühren für Geldeingänge</a></li>
+    <li><a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter: Kursdaten</a></li>
+  </ul>
+</details>
+</main>
+
+<script>
+/* CALC-START */
+const DEFAULTS = {wbFx:0.30, wbPayEur:0, wbPayGbp:0, wisePct:0.48, wiseFix:0.53, wiseSendGbp:0, wiseSwift:2.16, corr:0, hbFee:0, ukFee:0};
+
+// Immer auf den nächsten Cent aufrunden, damit der Zielbetrag sicher erreicht wird.
+const ceil2 = x => Math.ceil(x * 100 - 1e-7) / 100;
+
+// rate = EUR je 1 GBP (Mittelkurs). Jede Route wird rückwärts vom Zielbetrag gerechnet.
+function calcRoute(id, target, rate, f, recvMode) {
+  const steps = [];
+  const arrive = target + f.ukFee;   // so viel muss bei der UK-Bank eingehen
+  let withdraw, wiseEur = 0;
+
+  if (id === 'gbpWise') {
+    const recv = recvMode === 'swift' ? f.wiseSwift : 0;
+    const wiseBalance = arrive + f.wiseSendGbp;
+    withdraw = ceil2(wiseBalance + recv + f.corr + f.wbPayGbp);
+    steps.push(['willbe zahlt GBP aus', 'gbp', withdraw],
+      ['− willbe Auszahlungsgebühr', 'gbp', f.wbPayGbp],
+      ['− Zwischenbank', 'gbp', f.corr],
+      ['− Wise Eingangsgebühr', 'gbp', recv],
+      ['Wise GBP-Guthaben', 'gbp', wiseBalance],
+      ['− Wise Überweisungsgebühr', 'gbp', f.wiseSendGbp]);
+  } else if (id === 'eurWise') {
+    // Wise: Gebühr = Prozentsatz auf den umgetauschten Betrag + Fixbetrag
+    const converted = arrive * rate;
+    wiseEur = ceil2(converted * (1 + f.wisePct / 100) + f.wiseFix);
+    const fromWillbe = wiseEur + f.hbFee + f.wbPayEur;
+    const wbRate = rate * (1 - f.wbFx / 100);
+    withdraw = ceil2(fromWillbe / wbRate);
+    steps.push(['willbe tauscht GBP in EUR', 'gbp', withdraw],
+      ['Kurs bei willbe (inkl. Aufschlag)', 'rate', wbRate],
+      ['− willbe Währungstausch-Gebühr (Aufschlag, im Kurs enthalten)', 'eur', withdraw * (rate - wbRate)],
+      ['EUR-Erlös bei willbe', 'eur', withdraw * wbRate],
+      ['− willbe Auszahlungsgebühr', 'eur', f.wbPayEur],
+      ['− Hausbank', 'eur', f.hbFee],
+      ['An Wise überweisen (SEPA)', 'eur', wiseEur],
+      ['− Wise Gebühr (Umtausch und Versand)', 'eur', wiseEur - converted],
+      ['Wise tauscht zum Mittelkurs', 'eur', converted]);
+  } else {
+    withdraw = ceil2(arrive + f.corr + f.wbPayGbp);
+    steps.push(['willbe zahlt GBP aus', 'gbp', withdraw],
+      ['− willbe Auszahlungsgebühr', 'gbp', f.wbPayGbp],
+      ['− Zwischenbank', 'gbp', f.corr]);
+  }
+  steps.push(['Eingang bei der UK-Bank', 'gbp', arrive], ['− UK-Bank Eingangsgebühr', 'gbp', f.ukFee], ['Auf deinem UK-Konto', 'gbp', target]);
+  return {withdraw, wiseEur, steps, costGbp: withdraw - target, costEur: (withdraw - target) * rate, valueEur: withdraw * rate};
+}
+
+// Versteht 1000 · 1000,50 · 1.000,50 · 1,000.50 · 1.000
+function parseNum(s) {
+  s = String(s).replace(/[\s£€']/g, '');
+  const comma = s.lastIndexOf(','), dot = s.lastIndexOf('.');
+  if (comma > -1 && dot > -1) s = comma > dot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (comma > -1) s = s.replace(',', '.');
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return /^\d*\.?\d+$|^\d+\.$/.test(s) ? Number(s) : NaN;
+}
+/* CALC-END */
+
+const ROUTES = [
+  {id:'eurWise', name:'Dein Weg · Über EUR und Wise', desc:'willbe tauscht in EUR → Hausbank → Wise → UK-Konto',
+   warn:'Du tauschst zweimal (GBP → EUR → GBP) und zahlst zweimal. Die Auszahlung geht auf dein EUR-Referenzkonto in der EU. Von dort überweist du an Wise. Zwischen den beiden Umtauschvorgängen kann sich der Kurs ändern. Plane etwas Puffer ein. Gib bei Wise den Betrag ein, den der Empfänger erhalten soll, dann zeigt Wise den nötigen EUR-Betrag.'},
+  {id:'gbpWise', name:'Vergleich A · GBP über Wise', blocked:true, desc:'willbe (GBP) → Wise → UK-Konto, ohne Umtausch',
+   warn:'Nur zum Vergleich: Dein Referenzkonto ist ein EUR-Konto in der EU, und willbe zahlt nur dorthin aus. Dieser Weg steht dir so nicht offen.'},
+  {id:'direct', name:'Vergleich C · GBP direkt aufs UK-Konto', blocked:true, desc:'willbe (GBP) → UK-Konto, ohne Wise',
+   warn:'Nur zum Vergleich: Dein Referenzkonto ist ein EUR-Konto in der EU, und willbe zahlt nur dorthin aus. Dieser Weg steht dir so nicht offen.'}
+];
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem('gbp.' + k)); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem('gbp.' + k, JSON.stringify(v)); } catch {} }
+};
+const money = (v, cur) => new Intl.NumberFormat('de-DE', {style:'currency', currency:cur}).format(v);
+const num = (v, d) => new Intl.NumberFormat('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:false}).format(v);
+
+let route = 'eurWise';   // Referenzkonto bei willbe ist ein EUR-Konto in der EU
+let lastConv = 'cGbp';
+const feeInputs = [...document.querySelectorAll('[data-fee]')];
+
+function showFees(values) {
+  feeInputs.forEach(i => { i.inputMode = 'decimal'; i.value = String(values[i.dataset.fee]).replace('.', ','); });
+}
+function readFees() {
+  const f = {}; let ok = true;
+  feeInputs.forEach(i => {
+    const v = parseNum(i.value);
+    const valid = Number.isFinite(v) && !(i.dataset.fee === 'wbFx' && v >= 100);
+    i.setAttribute('aria-invalid', !valid);
+    if (!valid) ok = false;
+    f[i.dataset.fee] = v;
+  });
+  return ok ? f : null;
+}
+
+function convert() {
+  const rate = parseNum($('rate').value);
+  const other = lastConv === 'cGbp' ? 'cEur' : 'cGbp';
+  const v = parseNum($(lastConv).value);
+  $(other).value = (rate > 0 && Number.isFinite(v)) ? num(lastConv === 'cGbp' ? v * rate : v / rate, 2) : '';
+  const from = lastConv === 'cGbp' ? 'GBP' : 'EUR', to = from === 'GBP' ? 'EUR' : 'GBP';
+  $('oandaConv').href = `https://www.oanda.com/currency-converter/en/?from=${from}&to=${to}&amount=${Number.isFinite(v) ? v : 1}`;
+}
+
+function render() {
+  const target = parseNum($('target').value), rate = parseNum($('rate').value), f = readFees();
+  const fgOn = $('fg').checked, fgAmount = parseNum($('fgAmount').value);
+  $('oandaRate').href = 'https://www.oanda.com/currency-converter/en/?from=GBP&to=EUR&amount=1';
+  convert();
+
+  const problem = !(target > 0) ? 'Bitte gib einen Zielbetrag größer als 0 ein.'
+    : !(rate > 0) ? 'Es fehlt ein Kurs. Lade ihn neu oder trage ihn von Hand ein.'
+    : !f ? 'Bitte prüfe die Gebührenfelder.'
+    : (fgOn && !(fgAmount >= 0)) ? 'Bitte prüfe den Festgeld-Anlagebetrag.' : '';
+
+  const results = problem ? [] : ROUTES.map(r => ({...r, ...calcRoute(r.id, target, rate, f, $('recvMode').value)}));
+  const own = results.find(r => r.id === 'eurWise');
+
+  $('routes').replaceChildren(...ROUTES.map(r => {
+    const x = results.find(y => y.id === r.id);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'route'; b.setAttribute('aria-pressed', r.id === route);
+    b.innerHTML = `<span><strong>${r.name}</strong><small>${r.desc}</small></span><span><strong>${x ? money(x.withdraw,'GBP') : '–'}</strong><small>${x ? (!x.blocked ? 'mit deinem Konto' : 'nicht möglich · ' + (x.withdraw < own.withdraw ? '−' : '+') + ' ' + money(Math.abs(x.withdraw - own.withdraw),'GBP')) : ''}</small></span>`;
+    b.onclick = () => { route = r.id; render(); $('routes').querySelector('[aria-pressed=true]').focus(); };
+    return b;
+  }));
+
+  if (problem) {
+    $('result').textContent = '–'; $('resultEur').textContent = ''; $('steps').innerHTML = '';
+    $('warn').textContent = problem; return;
+  }
+
+  const r = results.find(y => y.id === route);
+  const penalty = fgOn ? fgAmount * 0.02 : 0;
+  $('result').textContent = money(r.withdraw, 'GBP');
+  $('resultEur').textContent = `Gegenwert zum Mittelkurs: ${money(r.valueEur,'EUR')}`;
+
+  const fmt = (t, v) => t === 'rate' ? `1 £ = ${num(v,5)} €` : money(v, t === 'gbp' ? 'GBP' : 'EUR');
+  const rows = r.steps.filter(([label,,v]) => !(label.startsWith('−') && v < 0.005))
+    .map(([label,t,v]) => `<tr><td>${label}</td><td>${fmt(t,v)}</td></tr>`);
+  const total = r.costGbp + penalty;
+  if (penalty) rows.push(`<tr><td>Festgeld: 2 % Bearbeitungsgebühr</td><td>${money(penalty,'GBP')}</td></tr>`,
+    `<tr><td>Belastung inkl. Festgeldgebühr</td><td>${money(r.withdraw + penalty,'GBP')}</td></tr>`);
+  rows.push(`<tr class="total"><td>Gesamtkosten (${num(total / target * 100, 2)} % vom Zielbetrag)</td><td>${money(total,'GBP')}<br>≈ ${money(total * rate,'EUR')}</td></tr>`);
+  $('steps').innerHTML = rows.join('');
+
+  const warnings = [r.warn];
+  if (r.id === 'eurWise' && r.wiseEur >= 22000) warnings.push('Ab 22.000 € im Monat gewährt Wise einen Mengenrabatt. Er ist hier nicht eingerechnet, die echte Gebühr ist also vermutlich niedriger.');
+  if (r.id !== 'eurWise' && f.corr === 0) warnings.push('Die Zwischenbankgebühr steht auf 0 £. Im ungünstigen Fall kommt weniger an (Details unter „Gebühren“).');
+  $('warn').replaceChildren(...warnings.map(w => { const p = document.createElement('div'); p.textContent = w; return p; }));
+}
+
+function setRate(value, info) {
+  $('rate').value = value == null ? '' : num(value, 5);
+  $('rateInfo').textContent = info;
+  render();
+}
+let rateRequest = 0;
+async function loadRate() {
+  const mine = ++rateRequest;
+  $('rateInfo').textContent = 'Kurs wird geladen …';
+  try {
+    const res = await fetch('https://api.frankfurter.dev/v1/latest?base=GBP&symbols=EUR', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if (!(data.rates?.EUR > 0)) throw new Error('Kein Kurs');
+    if (mine !== rateRequest) return;
+    const date = data.date.split('-').reverse().join('.');
+    store.set('rate', {value:data.rates.EUR, date});
+    setRate(data.rates.EUR, `EZB-Referenzkurs vom ${date} (über Frankfurter). Wird werktags einmal veröffentlicht, ist also kein Echtzeitkurs.`);
+  } catch {
+    if (mine !== rateRequest) return;
+    const old = store.get('rate');
+    if (old) setRate(old.value, `Abruf fehlgeschlagen. Verwendet wird der gespeicherte Kurs vom ${old.date}.`);
+    else setRate(null, 'Abruf fehlgeschlagen. Bitte trage den Kurs von Hand ein.');
+  }
+}
+
+showFees({...DEFAULTS, ...store.get('fees')});
+$('recvMode').value = store.get('recvMode') === 'local' ? 'local' : 'swift';
+$('target').value = store.get('target') ?? '1000';
+
+$('target').oninput = () => { store.set('target', $('target').value); render(); };
+$('rate').oninput = () => { rateRequest++; $('rateInfo').textContent = 'Von Hand eingetragener Kurs.'; render(); };
+$('reload').onclick = loadRate;
+feeInputs.forEach(i => i.oninput = () => { const f = readFees(); if (f) store.set('fees', f); render(); });
+$('recvMode').onchange = () => { store.set('recvMode', $('recvMode').value); render(); };
+$('reset').onclick = () => { showFees(DEFAULTS); $('recvMode').value = 'swift'; store.set('fees', null); store.set('recvMode', null); render(); };
+$('fg').onchange = $('fgAmount').oninput = render;
+['cEur','cGbp'].forEach(id => $(id).oninput = () => { lastConv = id; convert(); });
+
+render();
+loadRate();
+
+// Auf dem Home-Bildschirm bleibt die App offen im Speicher: Kurs beim Zurückkehren neu laden.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && $('rateInfo').textContent !== 'Von Hand eingetragener Kurs.') loadRate();
+});
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
