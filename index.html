@@ -68,7 +68,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
     <label>Reserve auf den Wise-Betrag (%)<input data-fee="reserve"></label>
     <label>EUR-Betrag aufrunden auf volle … € (0 = aus)<input data-fee="roundStep"></label>
   </div>
-  <p class="hint">0,5 % passen, wenn du am selben Tag tauschst und Wise bezahlst. Kommt das Geld erst später an, nimm 1 %. Das ist keine Garantie. Was Wise nicht braucht, bleibt auf deinem EUR-Konto.</p>
+  <p class="hint">0,5 % passen, wenn du am selben Tag tauschst und Wise bezahlst. Kommt das Geld erst später an, nimm 1 %. Das ist keine Garantie. Der gesamte Betrag geht an Wise. Was Wise nicht braucht, bleibt auf deinem Wise-Konto.</p>
 </section>
 
 <section>
@@ -165,7 +165,7 @@ const ceil2 = x => Math.ceil(x * 100 - 1e-7) / 100;
 function calcRoute(id, target, rate, f, recvMode, wiseQuote) {
   const steps = [];
   const arrive = target + f.ukFee;   // so viel muss bei der UK-Bank eingehen
-  let withdraw, wiseEur = 0, payoutEur = 0, keptEur = 0;
+  let withdraw, wiseEur = 0, payoutEur = 0, toWiseEur = 0, keptEur = 0;
 
   if (id === 'gbpWise') {
     const recv = recvMode === 'swift' ? f.wiseSwift : 0;
@@ -182,20 +182,22 @@ function calcRoute(id, target, rate, f, recvMode, wiseQuote) {
     const converted = arrive * rate;
     const quoted = wiseQuote > 0;     // exakter Betrag aus der Wise-App hat Vorrang
     wiseEur = quoted ? wiseQuote : ceil2(converted * (1 + f.wisePct / 100) + f.wiseFix);
-    // Erst die Reserve auf den Wise-Betrag, dann den Betrag aufrunden, den willbe erlösen muss.
-    const needed = wiseEur * (1 + f.reserve / 100) + f.hbFee + f.wbPayEur;
-    payoutEur = f.roundStep > 0 ? Math.ceil(needed / f.roundStep - 1e-9) * f.roundStep : ceil2(needed);
+    // Erst die Reserve auf den Wise-Betrag, dann aufrunden: Dieser Betrag geht komplett an Wise.
+    const needed = wiseEur * (1 + f.reserve / 100);
+    toWiseEur = f.roundStep > 0 ? Math.ceil(needed / f.roundStep - 1e-9) * f.roundStep : ceil2(needed);
+    payoutEur = toWiseEur + f.hbFee + f.wbPayEur;   // ohne Bankgebühren identisch mit dem Betrag an Wise
     const wbRate = rate * (1 - f.wbFx / 100);
     withdraw = ceil2(payoutEur / wbRate);
-    keptEur = withdraw * wbRate - f.wbPayEur - f.hbFee - wiseEur;
+    keptEur = toWiseEur - wiseEur;
     steps.push(['willbe tauscht GBP in EUR', 'gbp', withdraw],
       ['Kurs bei willbe (inkl. Aufschlag)', 'rate', wbRate],
       ['− willbe Währungstausch-Gebühr (Aufschlag, im Kurs enthalten)', 'eur', withdraw * (rate - wbRate)],
-      ['EUR-Erlös bei willbe', 'eur', withdraw * wbRate],
+      ['EUR-Erlös bei willbe', 'eur', payoutEur],
       ['− willbe Auszahlungsgebühr', 'eur', f.wbPayEur],
       ['− Hausbank', 'eur', f.hbFee],
-      ['− Reserve und Rundung (bleibt auf deinem EUR-Konto)', 'eur', keptEur],
-      [quoted ? 'An Wise überweisen (laut Wise)' : 'An Wise überweisen (berechnet)', 'eur', wiseEur]);
+      ['An Wise überweisen (inkl. Reserve)', 'eur', toWiseEur],
+      [quoted ? 'Davon für die Überweisung ans UK-Konto (laut Wise)' : 'Davon für die Überweisung ans UK-Konto (berechnet)', 'eur', wiseEur],
+      ['Reserve und Rundung (bleibt auf deinem Wise-Konto)', 'eur', keptEur]);
     if (quoted) steps.push(['Wise-Gebühr und Kursabweichung zum Kurs oben', 'eur', wiseEur - converted]);
     else steps.push(['− Wise Gebühr (Umtausch und Versand)', 'eur', wiseEur - converted]);
     steps.push(['Zielbetrag zum Kurs oben', 'eur', converted]);
@@ -208,7 +210,7 @@ function calcRoute(id, target, rate, f, recvMode, wiseQuote) {
   steps.push(['Eingang bei der UK-Bank', 'gbp', arrive], ['− UK-Bank Eingangsgebühr', 'gbp', f.ukFee], ['Auf deinem UK-Konto', 'gbp', target]);
   // Die Reserve ist dein eigenes Geld und zählt nicht zu den Kosten.
   const costGbp = withdraw - target - keptEur / rate;
-  return {withdraw, wiseEur, payoutEur, keptEur, steps, costGbp, costEur: costGbp * rate, valueEur: withdraw * rate};
+  return {withdraw, wiseEur, payoutEur, toWiseEur, keptEur, steps, costGbp, costEur: costGbp * rate, valueEur: withdraw * rate};
 }
 
 // Versteht 1000 · 1000,50 · 1.000,50 · 1,000.50 · 1.000
@@ -301,7 +303,7 @@ function render() {
   const penalty = fgOn ? fgAmount * 0.02 : 0;
   $('result').textContent = money(r.withdraw, 'GBP');
   $('resultEur').textContent = r.id === 'eurWise'
-    ? `Ergibt ${money(r.payoutEur,'EUR')} inkl. Reserve · davon an Wise: ${money(r.wiseEur,'EUR')} (inkl. Wise-Gebühr)`
+    ? `An Wise überweisen: ${money(r.toWiseEur,'EUR')} inkl. Reserve · davon braucht Wise: ${money(r.wiseEur,'EUR')} (inkl. Gebühr)`
     : `Gegenwert zum Mittelkurs: ${money(r.valueEur,'EUR')}`;
 
   const fmt = (t, v) => t === 'rate' ? `1 £ = ${num(v,5)} €` : money(v, t === 'gbp' ? 'GBP' : 'EUR');
