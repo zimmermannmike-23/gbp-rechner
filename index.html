@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" class="design-alt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b6e4f">
 <title>GBP Transfer-Rechner</title>
+<script>try{if(JSON.parse(localStorage.getItem('gbp.design'))==='neu')document.documentElement.className='design-neu'}catch{}</script>
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--ink:#16202c;--muted:#5b6776;--line:#dde1e7;--accent:#0b6e4f;--accent-soft:#e6f3ee;--warn:#8a5300;--warn-soft:#fff4de}
 @media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#19212a;--ink:#e8edf2;--muted:#9aa7b5;--line:#2c3845;--accent:#4cc79b;--accent-soft:#17352c;--warn:#f0bd62;--warn-soft:#382c14}}
@@ -44,10 +45,105 @@ tr.total td{font-weight:700}
 .warn:empty{display:none}
 fieldset{border:0;padding:0;margin:16px 0 0}
 legend{font-weight:600;padding:0;margin-bottom:8px}
+
+/* ---------- Darstellung: Auswahl (in beiden Designs) ---------- */
+.design-alt #neu,.design-neu #alt{display:none}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.theme{display:block;text-align:left;padding:10px;border:2px solid var(--line);border-radius:14px}
+.theme[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.theme i{display:block;height:58px;border-radius:8px;margin-bottom:8px;border:1px solid var(--line)}
+.theme .pv-alt{background:linear-gradient(#e6f3ee,#e6f3ee) 8px 8px/60% 10px no-repeat,linear-gradient(#fff,#fff) 8px 26px/calc(100% - 16px) 10px no-repeat,linear-gradient(#0b6e4f,#0b6e4f) 8px 42px/45% 8px no-repeat,#f4f5f7}
+.theme .pv-neu{background:linear-gradient(135deg,#0b1a4a,#1e59c8 55%,#6c3af0) 8px 6px/calc(100% - 16px) 26px no-repeat,linear-gradient(#16927e,#16927e) 8px 38px/20% 14px no-repeat,linear-gradient(#0043b0,#0043b0) 33% 38px/20% 14px no-repeat,linear-gradient(#9fe870,#9fe870) 64% 38px/20% 14px no-repeat,linear-gradient(#1a2a72,#1a2a72) calc(100% - 8px) 38px/20% 14px no-repeat,#fff}
+.theme b{display:block}
+.theme small{color:var(--muted)}
+
+/* ---------- Neues Design ---------- */
+:root.design-neu{color-scheme:light;--bg:#eef1f4;--card:#fff;--ink:#10131a;--muted:#5b6472;--line:#e3e7ee;--accent:#2b52c8;--accent-soft:#eaf0ff;--warn:#7a4b00;--warn-soft:#fff3d9;--grad:linear-gradient(135deg,#0b1a4a 0%,#1e59c8 55%,#6c3af0 100%)}
+.design-neu #neu{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#neu h1{font-size:2.3rem;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:0 0 18px 6px}
+#neu [hidden]{display:none!important}
+#neu section,#neu details{border-radius:24px;border:1px solid var(--line);padding:18px;margin-top:14px}
+#neu input,#neu select{border-radius:14px}
+#neu button,#neu .btn{border-radius:999px}
+#neu button.theme{border-radius:18px}
+#nReload{font-size:1.15rem;line-height:1.2}
+#neu details>section,#neu details>details{border:0;padding:0;margin-top:12px;background:none;border-radius:0}
+#neu details>details>summary{display:none}
+#neu summary{min-height:28px}
+
+#neu .grad{background:var(--grad);color:#fff;border-radius:30px;padding:22px 20px;margin-top:14px;border:0}
+#neu .grad label{color:#cfe0ff;font-size:.95rem}
+.glass{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28)}
+.target-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.target-box{display:flex;align-items:center;gap:6px;border-radius:22px;padding:6px 18px;flex:1 1 210px;min-width:0}
+#neu .target-box input{background:none;border:0;color:#fff;font-size:2rem;font-weight:800;padding:6px 0;margin:0;min-width:0;flex:1}
+.target-box span{font-size:1.8rem;font-weight:800}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+#neu .quick button{background:rgba(255,255,255,.14);border:0;color:#fff;font-weight:700;padding:10px 16px}
+#neu .quick button[aria-pressed=true]{background:#fff;color:#14245c}
+.lbl{color:#cfe0ff;margin-top:18px}
+.n-result{font-size:clamp(2.2rem,11.5vw,3.6rem);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.n-line{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}
+.n-pill{display:flex;flex-wrap:wrap;gap:2px 6px;background:rgba(255,255,255,.18);color:#c9ffdc;font-weight:700;font-size:.95rem;border-radius:22px;padding:9px 14px;font-variant-numeric:tabular-nums}
+.n-pill span{white-space:nowrap}
+.n-rate{color:#dbe7ff;font-weight:600;white-space:nowrap}
+.n-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#neu .n-actions button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff}
+.n-note{background:#fff3d9;color:#6b4200;border-radius:14px;padding:10px 14px;margin-top:12px;font-size:.9rem}
+
+.way{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:14px}
+.box{position:relative;display:flex;flex-direction:column;border-radius:24px;padding:16px 12px 12px;color:#fff;min-width:0;min-height:230px}
+.box b{font-size:1.15rem;line-height:1.2}
+.box small{font-size:.9rem;opacity:.92}
+.box img{align-self:flex-end;width:min(84px,66%);height:auto;aspect-ratio:1;border-radius:20px;margin:auto 0 12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.box output{display:block;text-align:center;border-radius:16px;padding:10px 4px;font-weight:800;font-size:clamp(.92rem,4.2vw,1.1rem);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);white-space:nowrap}
+.box:not(:last-child)::after{content:"›";position:absolute;right:-14px;top:50%;transform:translateY(-50%);font-size:1.7rem;font-weight:700;color:#8a93a5}
+.b-willbe{background:linear-gradient(155deg,#0a5446 0%,#16927e 55%,#4b52d6 115%)}
+.b-eur{background:linear-gradient(155deg,#001f62 0%,#0043b0 55%,#5a3be6 115%)}
+.b-wise{background:linear-gradient(155deg,#78dc52 0%,#9fe870 60%,#96b9c4 115%);color:#163300!important}
+.b-wise output{background:rgba(255,255,255,.34)!important;border-color:rgba(255,255,255,.55)!important}
+.b-uk{background:linear-gradient(155deg,#0a1440 0%,#1d2f85 60%,#6c3af0 118%)}
+
+.row-glass{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-radius:22px;padding:10px 14px 10px 18px;margin-top:8px}
+.row-glass:first-child{margin-top:0}
+.row-glass>span{color:#dbe7ff;font-weight:600}
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+#neu .pills button{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700;padding:7px 14px}
+#neu .pills button[aria-pressed=true]{background:#fff;border-color:#fff;color:#14245c}
+.own{font-size:.85rem;color:#ffe9b0;width:100%;text-align:right}
+.row-glass .sub-input{width:100%}
+#neu .row-glass input{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;margin:0}
+#neu .row-glass input::placeholder{color:#c5d3f5}
+
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;background:rgba(243,244,248,.96);border:1px solid #dde1ea;border-radius:999px;padding:6px;box-shadow:0 8px 24px rgba(20,30,60,.16);z-index:5}
+#neu .tabs button{border:0;background:transparent;color:#5b6472;font-weight:700;font-size:.95rem;padding:11px 22px}
+#neu .tabs button[aria-selected=true]{background:#0d0f14;color:#fff}
+
+.bar{margin-top:14px}
+.bar div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bar small{display:block;color:var(--muted)}
+.bar i{display:block;height:10px;border-radius:999px;margin-top:6px;background:#c6ccd8;min-width:6px}
+.bar.mine i{background:var(--grad)}
+.check{list-style:none;padding:0;margin:12px 0 0}
+.check li{border-top:1px solid var(--line);padding:10px 0}
+.check label{display:flex;gap:10px;color:var(--ink);font-size:1rem}
+.check input{margin-top:5px}
+.facts{display:grid;gap:8px;margin-top:12px}
+.facts div{border-top:1px solid var(--line);padding-top:8px}
+.facts span{display:block;color:var(--muted);font-size:.875rem}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#aab1bf;margin-right:8px}
+.dot.ok{background:#17a35b}.dot.late{background:#d98b00}
+
+@media (max-width:640px){
+  .way{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .box{min-height:212px}
+  .box::after{display:none}
+  #neu h1{font-size:2rem}
+}
 </style>
 </head>
 <body>
-<main>
+<main id="alt">
 <h1>GBP Transfer-Rechner</h1>
 <div class="sub">willbe → EUR-Konto → Wise → britisches Konto: Wie viel musst du abheben?</div>
 
@@ -62,7 +158,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
   <div class="warn"><strong>Garantierter Wise-Kurs:</strong> Wise legt bei den meisten Überweisungen den Kurs für 2 bis 48 Stunden fest, je nach Ausgangswährung. Die genaue Frist siehst du beim Einrichten. Beim Bezahlen per Überweisung muss der volle Betrag vor Fristablauf bei Wise ankommen, sonst gilt der Mittelkurs beim Geldeingang. Wochenenden und Feiertage zählen normalerweise nicht mit. Bei starken Marktschwankungen gibt es eventuell keine Garantie. Der Kurs bei willbe wird dadurch <strong>nicht</strong> festgelegt.</div>
 </section>
 
-<section>
+<section id="secReserve">
   <h2>Reserve</h2>
   <div class="grid">
     <label>Reserve auf den Wise-Betrag (%)<input data-fee="reserve"></label>
@@ -71,7 +167,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
   <p class="hint">0,5 % passen, wenn du am selben Tag tauschst und Wise bezahlst. Kommt das Geld erst später an, nimm 1 %. Das ist keine Garantie. Der gesamte Betrag geht an Wise. Was Wise nicht braucht, bleibt auf deinem Wise-Konto.</p>
 </section>
 
-<section>
+<section id="secRate">
   <h2>Tageskurs</h2>
   <div class="grid">
     <label>1 GBP = … EUR (Mittelkurs, überschreibbar)<input id="rate" inputmode="decimal" autocomplete="off"></label>
@@ -98,7 +194,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
   <div class="warn" id="warn"></div>
 </section>
 
-<section>
+<section id="secConv">
   <h2>Währungsrechner</h2>
   <div class="grid">
     <label>EUR<input id="cEur" inputmode="decimal" autocomplete="off"></label>
@@ -108,7 +204,7 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
   <div class="row"><a class="btn" id="oandaConv" target="_blank" rel="noopener">Diesen Betrag im OANDA-Währungsrechner öffnen ↗</a></div>
 </section>
 
-<details>
+<details id="detFees">
   <summary>Gebühren ansehen und anpassen</summary>
   <p class="hint">Stand der Recherche: 30.11.2026. Gebühren können sich ändern. Deine Änderungen werden in diesem Browser gespeichert.</p>
   <fieldset><legend>willbe</legend><div class="grid">
@@ -133,14 +229,14 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
   <div class="row"><button type="button" id="reset">Standardwerte wiederherstellen</button></div>
 </details>
 
-<details>
+<details id="detFg">
   <summary>Mein Geld liegt im Festgeld</summary>
   <p><label><input type="checkbox" id="fg">Ich müsste ein Festgeld vorzeitig auflösen</label></p>
   <label>Anlagebetrag des Festgelds (£)<input id="fgAmount" inputmode="decimal" value="0"></label>
   <p class="hint">willbe prüft das im Einzelfall und behält sich 2 % Bearbeitungsgebühr sowie den Einbehalt aufgelaufener Zinsen vor. Der Rechner setzt die 2 % auf den ganzen Anlagebetrag an. Die verlorenen Zinsen sind nicht enthalten. Beim Tagesgeld gilt das nicht, es ist jederzeit kündbar.</p>
 </details>
 
-<details>
+<details id="detQuellen">
   <summary>Quellen</summary>
   <ul>
     <li><a href="https://willbe-invest.com/de/preisuebersicht/gebuehren" target="_blank" rel="noopener">willbe: Gebühren</a></li>
@@ -152,7 +248,87 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
     <li><a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter: Kursdaten</a></li>
   </ul>
 </details>
+
+<section id="darstellung">
+  <h2>Darstellung</h2>
+  <div class="themes">
+    <button type="button" class="theme" data-design="alt" aria-pressed="true"><i class="pv-alt" aria-hidden="true"></i><b>Altes Design</b><small>wie bisher</small></button>
+    <button type="button" class="theme" data-design="neu" aria-pressed="false"><i class="pv-neu" aria-hidden="true"></i><b>Neues Design</b><small>Karten und vier Schritte</small></button>
+  </div>
+</section>
 </main>
+
+<div id="neu">
+<h1>GBP-Rechner</h1>
+
+<div data-panel="rechner">
+  <section class="grad" aria-label="Ergebnis">
+    <label for="nTarget">Zielbetrag UK-Konto</label>
+    <div class="target-row">
+      <div class="target-box glass"><input id="nTarget" inputmode="decimal" autocomplete="off"><span>£</span></div>
+      <div class="quick" id="nQuick"><button type="button" data-v="500">500 £</button><button type="button" data-v="1000">1.000 £</button><button type="button" data-v="5000">5.000 £</button></div>
+    </div>
+    <div class="lbl">Von willbe abheben</div>
+    <div class="n-result" id="nResult" aria-live="polite">–</div>
+    <div class="n-line"><div class="n-pill" id="nPill"></div><div class="n-rate" id="nRate"></div></div>
+    <div id="nNotes"></div>
+    <div class="n-actions"><button type="button" id="nCopy">Ergebnis kopieren</button><button type="button" id="nShare" hidden>Teilen</button></div>
+  </section>
+
+  <div class="way">
+    <div class="box b-willbe"><b>willbe</b><small>abheben</small><img src="icons/willbe.png" alt="" width="84" height="84"><output id="bWillbe">–</output></div>
+    <div class="box b-eur"><b>EUR-Konto</b><small>Hausbank</small><img src="icons/eur-konto.png" alt="" width="84" height="84"><output id="bEur">–</output></div>
+    <div class="box b-wise"><b>Wise</b><small>überweisen</small><img src="icons/wise.png" alt="" width="84" height="84"><output id="bWise">–</output></div>
+    <div class="box b-uk"><b>UK-Konto</b><small>ankommen</small><img src="icons/uk-konto.png" alt="" width="84" height="84"><output id="bUk">–</output></div>
+  </div>
+
+  <section class="grad" aria-label="Einstellungen">
+    <div class="row-glass glass"><span>Reserve</span><div class="pills" data-pick="reserve"><button type="button" data-v="0.5">0,5 %</button><button type="button" data-v="1">1 %</button></div></div>
+    <div class="row-glass glass"><span>Aufrunden</span><div class="pills" data-pick="roundStep"><button type="button" data-v="0">0 €</button><button type="button" data-v="5">5 €</button><button type="button" data-v="10">10 €</button></div></div>
+    <div class="row-glass glass"><span>Wise-Betrag</span><div class="pills" id="nMode"><button type="button" data-v="auto">automatisch</button><button type="button" data-v="exact">exakt eingeben</button></div>
+      <input class="sub-input" id="nQuote" inputmode="decimal" autocomplete="off" placeholder="EUR-Betrag laut Wise inkl. Gebühr" aria-label="Exakter EUR-Betrag laut Wise" hidden></div>
+    <div class="row-glass glass"><span>Tageskurs</span><div class="pills"><button type="button" id="nSource" aria-expanded="false">–</button><button type="button" id="nReload" aria-label="Tageskurs aktualisieren">⟳</button></div>
+      <input class="sub-input" id="nRateIn" inputmode="decimal" autocomplete="off" aria-label="1 GBP in EUR, von Hand" placeholder="1 £ = … € (von Hand)" hidden></div>
+  </section>
+</div>
+
+<div data-panel="details" hidden>
+  <section id="nSettings"><h2>Einstellungen</h2></section>
+  <details><summary>So setzt sich der Betrag zusammen</summary><table><tbody id="nSteps"></tbody></table></details>
+  <section><h2>Kostenvergleich</h2><p class="hint">Nur zur Einordnung. Mit deinem EUR-Referenzkonto ist allein dein Weg möglich.</p><div id="nBars"></div></section>
+  <details><summary>Ablauf-Checkliste</summary>
+    <ul class="check">
+      <li><label><input type="checkbox">Zielbetrag eingeben und Kurs prüfen</label></li>
+      <li><label><input type="checkbox">Bei Wise denselben Empfangsbetrag eingeben, EUR-Betrag und Gebühr vergleichen</label></li>
+      <li><label><input type="checkbox">Bei willbe GBP in EUR tauschen und auf das EUR-Konto auszahlen</label></li>
+      <li><label><input type="checkbox">Den EUR-Betrag inklusive Reserve an Wise überweisen</label></li>
+      <li><label><input type="checkbox">Wise-Frist beachten: Der garantierte Kurs gilt 2 bis 48 Stunden, das Geld muss vorher bei Wise sein</label></li>
+      <li><label><input type="checkbox">Eingang auf dem UK-Konto prüfen</label></li>
+    </ul>
+  </details>
+  <details><summary>Wise-Kursgarantie</summary><p id="nGuarantee"></p></details>
+  <details id="wrapReserve"><summary>Reserve und Aufrunden anpassen</summary></details>
+  <details><summary>Tageskurs, OANDA und Wise</summary><p id="nRateInfo"></p><div class="row"><a class="btn" href="https://www.oanda.com/currency-converter/en/?from=GBP&amp;to=EUR&amp;amount=1" target="_blank" rel="noopener">Kurs bei OANDA ↗</a><a class="btn" href="https://wise.com/de/currency-converter/gbp-to-eur-rate" target="_blank" rel="noopener">Kurs bei Wise ↗</a></div><p class="hint" id="nRateHint"></p></details>
+  <details id="wrapConv"><summary>Währungsrechner</summary></details>
+  <div id="nMoved"></div>
+</div>
+
+<div data-panel="alarm" hidden>
+  <section>
+    <h2><span class="dot" id="aDot"></span><span id="aStatus">Status wird geladen …</span></h2>
+    <div class="facts">
+      <div><span>Schwelle</span><b>±1 % seit der letzten Meldung</b></div>
+      <div><span>Ausgangskurs</span><b id="aRef">–</b></div>
+      <div><span>Zuletzt geprüfter Kurs</span><b id="aLast">–</b></div>
+      <div><span>Meldung ab</span><b id="aLimits">–</b></div>
+    </div>
+    <p class="hint">Die Meldungen kommen über die App ntfy auf dem iPhone, in dem Thema, das du dort abonniert hast. Der Themenname steht nur in ntfy und als Secret bei GitHub. GitHub startet die Prüfungen oft um Stunden verspätet.</p>
+    <div class="row"><a class="btn" href="https://github.com/zimmermannmike-23/gbp-rechner/actions/workflows/kursalarm.yml" target="_blank" rel="noopener">Prüfläufe bei GitHub ↗</a></div>
+  </section>
+</div>
+
+<nav class="tabs" role="tablist"><button type="button" role="tab" data-tab="rechner" aria-selected="true">Rechner</button><button type="button" role="tab" data-tab="details" aria-selected="false">Details</button><button type="button" role="tab" data-tab="alarm" aria-selected="false">Alarm</button></nav>
+</div>
 
 <script>
 /* CALC-START */
@@ -296,7 +472,7 @@ function render() {
 
   if (problem) {
     $('result').textContent = '–'; $('resultEur').textContent = ''; $('steps').innerHTML = '';
-    $('warn').textContent = problem; return;
+    $('warn').textContent = problem; document.dispatchEvent(new Event('gbp:render')); return;
   }
 
   const r = results.find(y => y.id === route);
@@ -319,6 +495,7 @@ function render() {
   if (r.id === 'eurWise' && r.wiseEur >= 22000) warnings.push('Ab 22.000 € im Monat gewährt Wise einen Mengenrabatt. Er ist hier nicht eingerechnet, die echte Gebühr ist also vermutlich niedriger.');
   if (r.id !== 'eurWise' && f.corr === 0) warnings.push('Die Zwischenbankgebühr steht auf 0 £. Im ungünstigen Fall kommt weniger an (Details unter „Gebühren“).');
   $('warn').replaceChildren(...warnings.map(w => { const p = document.createElement('div'); p.textContent = w; return p; }));
+  document.dispatchEvent(new Event('gbp:render'));
 }
 
 function setRate(value, info) {
@@ -371,6 +548,140 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && $('rateInfo').textContent !== 'Von Hand eingetragener Kurs.') loadRate();
 });
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script>
+// ---------- Neues Design: reine Anzeige. Es nutzt die Eingabefelder und calcRoute von oben. ----------
+(() => {
+  const fee = name => document.querySelector(`[data-fee="${name}"]`);
+  const push = (el, value) => { el.value = value; el.dispatchEvent(new Event('input')); };
+  const gbp = v => money(v, 'GBP'), eur = v => money(v, 'EUR');
+  let exact = false, summary = '';
+
+  // Vorhandene Bereiche wandern mit ins neue Design und beim Zurückschalten wieder an ihren Platz.
+  const moves = [['darstellung','nSettings'], ['secReserve','wrapReserve'], ['secConv','wrapConv'], ['detFees','nMoved'], ['detFg','nMoved'], ['detQuellen','nMoved']]
+    .map(([id, to]) => { const el = $(id), home = document.createComment(id); el.before(home); return {el, home, to: $(to)}; });
+
+  function applyDesign(design, save) {
+    const neu = design === 'neu';
+    document.documentElement.className = neu ? 'design-neu' : 'design-alt';
+    document.querySelector('meta[name=theme-color]').content = neu ? '#eef1f4' : '#0b6e4f';
+    moves.forEach(m => neu ? m.to.append(m.el) : m.home.after(m.el));
+    document.querySelectorAll('[data-design]').forEach(b => b.setAttribute('aria-pressed', b.dataset.design === design));
+    if (save) store.set('design', design);
+    if (neu) route = 'eurWise';      // Vergleichswege sind im neuen Design nicht wählbar
+    render();
+  }
+
+  function renderNeu() {
+    const target = parseNum($('target').value), rate = parseNum($('rate').value), f = readFees();
+    const quoteText = $('wiseQuote').value.trim(), quote = quoteText ? parseNum(quoteText) : 0;
+    const problem = $('result').textContent === '–' ? $('warn').textContent : '';
+    const r = problem ? null : calcRoute('eurWise', target, rate, f, $('recvMode').value, quote);
+    const penalty = $('fg').checked && !problem ? parseNum($('fgAmount').value) * 0.02 : 0;
+
+    const sync = (el, v) => { if (document.activeElement !== el) el.value = v; };
+    sync($('nTarget'), $('target').value);
+    sync($('nQuote'), $('wiseQuote').value);
+    sync($('nRateIn'), $('rate').value);
+    document.querySelectorAll('#nQuick button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.v) === target));
+
+    $('nResult').textContent = r ? gbp(r.withdraw) : '–';
+    const pill = r ? [`An Wise: ${eur(r.toWiseEur).replace(',00', '')}`, `· Kosten ${gbp(r.costGbp + penalty)}`] : ['Noch kein Ergebnis'];
+    $('nPill').replaceChildren(...pill.map(t => Object.assign(document.createElement('span'), {textContent: t})));
+    $('nRate').textContent = rate > 0 ? `1 £ = ${num(rate, 4)} €` : '';
+
+    const notes = [];
+    if (problem) notes.push(problem);
+    if (penalty) notes.push(`Festgeld: zusätzlich ${gbp(penalty)} Bearbeitungsgebühr (2 %), in den Kosten enthalten.`);
+    if (r && r.wiseEur >= 22000) notes.push('Ab 22.000 € im Monat gewährt Wise einen Mengenrabatt. Er ist nicht eingerechnet.');
+    $('nNotes').replaceChildren(...notes.map(t => Object.assign(document.createElement('div'), {className: 'n-note', textContent: t})));
+
+    $('bWillbe').textContent = r ? gbp(r.withdraw) : '–';
+    $('bEur').textContent = r ? eur(r.payoutEur) : '–';
+    $('bWise').textContent = r ? eur(r.toWiseEur) : '–';
+    $('bUk').textContent = r ? gbp(target) : '–';
+
+    document.querySelectorAll('[data-pick]').forEach(group => {
+      const value = parseNum(fee(group.dataset.pick).value);
+      let hit = false;
+      group.querySelectorAll('button').forEach(b => { const on = Number(b.dataset.v) === value; hit = hit || on; b.setAttribute('aria-pressed', on); });
+      let own = group.querySelector('.own');
+      if (!own) group.append(own = Object.assign(document.createElement('span'), {className: 'own'}));
+      own.textContent = hit ? '' : `eigener Wert: ${fee(group.dataset.pick).value} ${group.dataset.pick === 'reserve' ? '%' : '€'}`;
+      own.hidden = hit;
+    });
+
+    if (quoteText) exact = true;
+    document.querySelectorAll('#nMode button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'exact') === exact));
+    $('nQuote').hidden = !exact;
+
+    const info = $('rateInfo').textContent, date = info.match(/\d{2}\.\d{2}\.\d{4}/)?.[0];
+    $('nSource').textContent = info.startsWith('Von Hand') ? 'von Hand' : info.startsWith('EZB') ? `EZB · ${date}` : info.includes('gespeicherte') ? `gespeichert · ${date}` : info.startsWith('Kurs wird') ? 'lädt …' : 'Kurs fehlt';
+    $('nRateInfo').textContent = info;
+
+    $('nSteps').innerHTML = problem ? '' : $('steps').innerHTML;
+
+    const ways = problem ? [] : [['eurWise','Dein Weg: über EUR und Wise'], ['gbpWise','GBP über Wise'], ['direct','GBP direkt aufs UK-Konto']]
+      .map(([id, name]) => ({id, name, cost: calcRoute(id, target, rate, f, $('recvMode').value, quote).costGbp}));
+    const max = Math.max(0.01, ...ways.map(w => w.cost));
+    $('nBars').innerHTML = ways.map(w => `<div class="bar${w.id === 'eurWise' ? ' mine' : ''}"><div><span>${w.name}<small>${w.id === 'eurWise' ? 'mit deinem Konto' : 'nicht möglich'}</small></span><b>${gbp(w.cost)}</b></div><i style="width:${(w.cost / max * 100).toFixed(1)}%"></i></div>`).join('');
+
+    summary = r ? `GBP-Rechner: ${gbp(target)} aufs UK-Konto\nVon willbe abheben: ${gbp(r.withdraw)}\nAn Wise: ${eur(r.toWiseEur)} (davon ${eur(r.wiseEur)} für die Überweisung)\nKosten: ${gbp(r.costGbp + penalty)}\nKurs: 1 £ = ${num(rate, 5)} €` : '';
+    $('nCopy').disabled = $('nShare').disabled = !summary;
+  }
+
+  async function loadAlarm() {
+    try {
+      const res = await fetch('https://raw.githubusercontent.com/zimmermannmike-23/gbp-rechner/main/alert/state.json', {cache: 'no-store', signal: AbortSignal.timeout(10000)});
+      if (!res.ok) throw new Error(res.status);
+      const s = await res.json();
+      if (!(s.refRate > 0 && s.lastRate > 0)) throw new Error('unvollständig');
+      const day = iso => iso.split('-').reverse().join('.');
+      const late = (Date.now() - Date.parse(s.lastDate)) / 864e5 > 5;
+      $('aDot').className = 'dot ' + (late ? 'late' : 'ok');
+      $('aStatus').textContent = late ? `Seit dem ${day(s.lastDate)} kein neuer Stand` : 'Kursalarm läuft';
+      $('aRef').textContent = `1 £ = ${num(s.refRate, 4)} € (${day(s.refDate)})`;
+      $('aLast').textContent = `1 £ = ${num(s.lastRate, 4)} € (${day(s.lastDate)})`;
+      $('aLimits').textContent = `${num(s.refRate * 1.01, 4)} € oder ${num(s.refRate * 0.99, 4)} €`;
+    } catch {
+      $('aDot').className = 'dot late';
+      $('aStatus').textContent = 'Status gerade nicht abrufbar';
+    }
+  }
+
+  $('nTarget').oninput = () => push($('target'), $('nTarget').value);
+  document.querySelectorAll('#nQuick button').forEach(b => b.onclick = () => push($('target'), b.dataset.v));
+  document.querySelectorAll('[data-pick] button').forEach(b => b.onclick = () => push(fee(b.parentElement.dataset.pick), b.dataset.v.replace('.', ',')));
+  document.querySelectorAll('#nMode button').forEach(b => b.onclick = () => {
+    exact = b.dataset.v === 'exact';
+    if (!exact) $('wiseQuote').value = '';
+    render();
+    if (exact) $('nQuote').focus();
+  });
+  $('nQuote').oninput = () => push($('wiseQuote'), $('nQuote').value);
+  $('nSource').onclick = () => { const open = $('nRateIn').hidden; $('nRateIn').hidden = !open; $('nSource').setAttribute('aria-expanded', open); if (open) $('nRateIn').focus(); };
+  $('nRateIn').oninput = () => push($('rate'), $('nRateIn').value);
+  $('nReload').onclick = () => { $('nRateIn').blur(); $('nSource').textContent = 'lädt …'; $('reload').click(); };
+  $('nCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(summary); $('nCopy').textContent = 'Kopiert ✓'; }
+    catch { $('nCopy').textContent = 'Kopieren nicht möglich'; }
+    setTimeout(() => $('nCopy').textContent = 'Ergebnis kopieren', 2000);
+  };
+  if (navigator.share) { $('nShare').hidden = false; $('nShare').onclick = () => navigator.share({text: summary}).catch(() => {}); }
+
+  $('nGuarantee').textContent = document.querySelector('#alt .warn').textContent;
+  $('nRateHint').textContent = $('secRate').querySelector('p.hint').textContent.replace('(siehe Hinweis oben)', '(siehe „Wise-Kursgarantie“)').replace('oben ein', 'bei „Tageskurs“ ein');
+
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== b.dataset.tab);
+    if (b.dataset.tab === 'alarm') loadAlarm();
+    scrollTo(0, 0);
+  });
+  document.querySelectorAll('[data-design]').forEach(b => b.onclick = () => applyDesign(b.dataset.design, true));
+  document.addEventListener('gbp:render', renderNeu);
+  applyDesign(store.get('design') === 'neu' ? 'neu' : 'alt', false);
+})();
 </script>
 </body>
 </html>
